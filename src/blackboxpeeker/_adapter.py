@@ -4,14 +4,15 @@ from collections.abc import Mapping
 from copy import copy
 from dataclasses import is_dataclass, replace
 import inspect
+import sys
 import numpy as np
 from ._result import check, Issue
 
 
 def frame(obj):
-    return any(
-        c.__module__.startswith("pandas.") and c.__name__ == "DataFrame" for c in type(obj).__mro__
-    )
+    """Recognize loaded pandas frames and subclasses without importing pandas."""
+    pandas = sys.modules.get("pandas")
+    return isinstance(obj, getattr(pandas, "DataFrame", ()))
 
 
 def sequence(obj):

@@ -110,6 +110,7 @@ def test_pandas_as_argument_and_background():
         return float(df.iat[0, 0] == "B")
 
     r = bp.peek(score, x, ref, call_mode="single", features={"first": ["region", 0]})
+    assert r.status == "OK", r.diagnostics
     assert r.attributions[0]["value"] == 1 and x.iat[0, 0] == "B"
     assert r.input_schema["first"]["type"] == "ordinal"
     r = bp.peek(lambda v: v, {"v": 3}, background=pd.DataFrame({"v": [1, 2]}))
