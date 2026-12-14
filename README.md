@@ -18,7 +18,9 @@ blackboxpeeker is a type-aware, model-agnostic function explainer for reproducib
 
 ## Install the Python package
 
-From a local source checkout, run `python -m pip install .` with Python 3.10 or later. NumPy provides the linear algebra. Use `python -m pip install ".[tables,plot]"` for pandas and Matplotlib support. Local checks used Python 3.10.12 and NumPy 1.26.4 on Linux.
+With Python 3.10 or later, run `python -m pip install blackboxpeeker`. The core package requires only NumPy. For pandas tables and Matplotlib charts, run `python -m pip install "blackboxpeeker[tables,plot]"`.
+
+For development, run `python -m pip install -e ".[tables,plot]"` from the repository root. The test matrix covers Python 3.10 and 3.14 on Linux, Windows and macOS.
 
 ## Explain a change
 

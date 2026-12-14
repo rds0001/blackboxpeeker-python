@@ -1,0 +1,97 @@
+name: Publish to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact package version from pyproject.toml
+        required: true
+        type: string
+      publish:
+        description: Publish the tested files to PyPI
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-pypi
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      MPLBACKEND: Agg
+    outputs:
+      checksum: ${{ steps.hash.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Build the source distribution and wheel
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+          test -f "dist/blackboxpeeker-$VERSION.tar.gz"
+          test -f "dist/blackboxpeeker-$VERSION-py3-none-any.whl"
+          test "$(find dist -type f | wc -l)" = 2
+      - name: Record distribution hashes
+        id: hash
+        run: |
+          sha256sum dist/* | tee "$RUNNER_TEMP/SHA256SUMS"
+          echo "checksum=$(sha256sum "$RUNNER_TEMP/SHA256SUMS" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Test each installed distribution in a clean environment
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          for archive in "$GITHUB_WORKSPACE"/dist/*.whl "$GITHUB_WORKSPACE"/dist/*.tar.gz; do
+            echo "::group::Testing $(basename "$archive")"
+            venv="$RUNNER_TEMP/$(basename "$archive").venv"
+            python -m venv "$venv"
+            py="$venv/bin/python"
+            "$py" -m pip install pytest packaging "${archive}[plot,tables]"
+            "$py" -m pip check
+            "$py" -I "$GITHUB_WORKSPACE/.github/check_distribution.py" "$archive" "$VERSION"
+            "$py" -I -m pytest -q "$GITHUB_WORKSPACE/tests"
+            "$py" -I "$GITHUB_WORKSPACE/examples/guide.py"
+            echo "::endgroup::"
+          done
+          cd "$GITHUB_WORKSPACE"
+          sha256sum --check "$RUNNER_TEMP/SHA256SUMS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/blackboxpeeker/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: distributions
+          path: dist/
+          digest-mismatch: error
+      - name: Verify the tested files
+        env:
+          CHECKSUM: ${{ needs.build.outputs.checksum }}
+        run: |
+          sha256sum dist/* | tee "$RUNNER_TEMP/SHA256SUMS"
+          echo "$CHECKSUM  $RUNNER_TEMP/SHA256SUMS" | sha256sum --check
+      - name: Publish with PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
