@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=65","wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blackboxpeeker"
+version = "0.1.0"
+description = "Type-aware Shapley explanations, local surrogate models and sensitivity analysis for reproducible functions"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name = "RiskDataScience GmbH"}]
+maintainers = [{name = "Dr. Dimitrios Geromichalos", email = "riskdatascience@web.de"}]
+license = {text = "Apache-2.0"}
+dependencies = ["numpy>=1.23"]
+keywords = ["shapley", "explainability", "sensitivity analysis", "lime", "categorical data"]
+classifiers = ["License :: OSI Approved :: Apache Software License", "Programming Language :: Python :: 3", "Topic :: Scientific/Engineering :: Mathematics"]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.6"]
+tables = ["pandas>=1.5"]
+
+[project.urls]
+Source = "https://github.com/rds0001/blackboxpeeker-python"
+Documentation = "https://github.com/rds0001/blackboxpeeker-python/blob/main/docs/api.md"
+Issues = "https://github.com/rds0001/blackboxpeeker-python/issues"
